@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeAI Pro - Intelligent Trading Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a25;
+            --bg-card: #1e1e2e;
+            --accent-primary: #00d4ff;
+            --accent-secondary: #7c3aed;
+            --accent-success: #10b981;
+            --accent-danger: #ef4444;
+            --accent-warning: #f59e0b;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #2d2d3d;
+        }
+        
+        * { scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
+        *::-webkit-scrollbar { width: 6px; height: 6px; }
+        *::-webkit-scrollbar-track { background: transparent; }
+        *::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        *::-webkit-scrollbar-thumb:hover { background: #3d3d55; }
+        
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 30, 46, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+        }
+        
+        .message-bubble {
+            max-width: 85%;
+            animation: messageSlide 0.3s ease-out;
+        }
+        
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .typing-dot {
+            width: 8px; height: 8px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        .pulse-glow {
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 5px var(--accent-primary), 0 0 10px var(--accent-primary); }
+            50% { box-shadow: 0 0 20px var(--accent-primary), 0 0 30px var(--accent-primary); }
+        }
+        
+        .market-ticker {
+            animation: tickerScroll 30s linear infinite;
+        }
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        
+        .hover-lift { transition: all 0.2s ease; }
+        .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .chart-container {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .feature-card {
+            background: linear-gradient(145deg, rgba(30,30,46,0.8), rgba(18,18,26,0.9));
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        .feature-card:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 20px rgba(0,212,255,0.1);
+        }
+        
+        .input-focus-ring:focus-within {
+            box-shadow: 0 0 0 2px var(--accent-primary), 0 0 20px rgba(0,212,255,0.2);
+        }
+        
+        .sidebar-item {
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        .sidebar-item:hover, .sidebar-item.active {
+            background: rgba(0,212,255,0.1);
+            border-left-color: var(--accent-primary);
+        }
+        
+        .price-up { color: var(--accent-success); }
+        .price-down { color: var(--accent-danger); }
+        
+        .code-block {
+            background: #0d0d12;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .toast {
+            animation: toastSlide 0.3s ease-out;
+        }
+        @keyframes toastSlide {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+    <!-- Top Market Ticker -->
+    <div class="h-10 bg-[#0d0d12] border-b border-[#2d2d3d] flex items-center overflow-hidden shrink-0">
+        <div class="market-ticker flex items-center space-x-8 whitespace-nowrap px-4">
+            <span class="text-xs text-gray-400 flex items-center gap-2">
+                <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                MARKETS OPEN
+            </span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">S&P 500</span> <span class="price-up font-mono">4,783.45 ▲ 0.82%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">NASDAQ</span> <span class="price-up font-mono">15,056.22 ▲ 1.24%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">DOW</span> <span class="price-down font-mono">37,545.33 ▼ 0.15%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">BTC/USD</span> <span class="price-up font-mono">$67,234.00 ▲ 2.45%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">ETH/USD</span> <span class="price-up font-mono">$3,456.78 ▲ 1.89%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">GOLD</span> <span class="price-up font-mono">$2,045.30 ▲ 0.56%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">OIL</span> <span class="price-down font-mono">$72.45 ▼ 1.23%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">EUR/USD</span> <span class="price-up font-mono">1.0876 ▲ 0.12%</span></span>
+            <!-- Duplicate for seamless loop -->
+            <span class="text-xs text-gray-400 flex items-center gap-2">
+                <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                MARKETS OPEN
+            </span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">S&P 500</span> <span class="price-up font-mono">4,783.45 ▲ 0.82%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">NASDAQ</span> <span class="price-up font-mono">15,056.22 ▲ 1.24%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">DOW</span> <span class="price-down font-mono">37,545.33 ▼ 0.15%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">BTC/USD</span> <span class="price-up font-mono">$67,234.00 ▲ 2.45%</span></span>
+            <span class="text-xs flex items-center gap-2"><span class="text-gray-400">ETH/USD</span> <span class="price-up font-mono">$3,456.78 ▲ 1.89%</span></span>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="flex-1 flex overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-[#12121a] border-r border-[#2d2d3d] flex flex-col shrink-0">
+            <!-- Logo -->
+            <div class="p-4 border-b border-[#2d2d3d]">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
+                        <i data-lucide="trending-up" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg">TradeAI</h1>
+                        <p class="text-xs text-gray-500">Pro Assistant</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Chat Button -->
+            <div class="p-3">
+                <button onclick="startNewChat()" class="w-full py-2.5 px-4 bg-gradient-to-r from-cyan-500/20 to-purple-600/20 border border-cyan-500/30 rounded-lg flex items-center justify-center gap-2 text-sm font-medium hover:bg-cyan-500/30 transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    New Chat
+                </button>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 overflow-y-auto px-2 space-y-1">
+                <div class="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Features</div>
+                
+                <button onclick="toggleFeature('chart')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-cyan-400"></i>
+                    Live Charts
+                </button>
+                
+                <button onclick="toggleFeature('vision')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+                    <i data-lucide="scan-eye" class="w-4 h-4 text-purple-400"></i>
+                    Chart Vision AI
+                </button>
+                
+                <button onclick="toggleFeature('market')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+                    <i data-lucide="globe" class="w-4 h-4 text-green-400"></i>
+                    Global Markets
+                </button>
+                
+                <button onclick="toggleFeature('portfolio')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-yellow-400"></i>
+                    Portfolio AI
+                </button>
+                
+                <button onclick="toggleFeature('screener')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+                    <i data-lucide="search" class="w-4 h-4 text-pink-400"></i>
+                    Stock Screener
+                </button>
+
+                <div class="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider mt-4">Recent Chats</div>
+                <div id="chatHistory" class="space-y-1">
+                    <!-- Chat history items will be added here -->
+                </div>
+            </nav>
+
+            <!-- Bottom Actions -->
+            <div class="p-3 border-t border-[#2d2d3d] space-y-1">
+                <button onclick="toggleSettings()" class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-white">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    Settings
+                </button>
+                <button onclick="showHelp()" class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-white">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    Help & Guide
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col bg-[#0a0a0f] relative">
+            <!-- Chat Container -->
+            <div id="chatContainer" class="flex-1 overflow-y-auto px-4 py-6">
+                <!-- Welcome Screen -->
+                <div id="welcomeScreen" class="max-w-4xl mx-auto">
+                    <div class="text-center mb-12">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-sm mb-6">
+                            <span class="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></span>
+                            AI Trading Assistant Online
+                        </div>
+                        <h1 class="text-5xl font-bold mb-4">
+                            Trade Smarter with <span class="gradient-text">AI Power</span>
+                        </h1>
+                        <p class="text-xl text-gray-400 max-w-2xl mx-auto">
+                            Real-time market data, technical analysis, chart pattern recognition, and intelligent trading insights — all in one place.
+                        </p>
+                    </div>
+
+                    <!-- Feature Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                        <div class="feature-card rounded-xl p-4 hover-lift cursor-pointer" onclick="sendQuickMessage('Show me AAPL chart')">
+                            <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center mb-3">
+                                <i data-lucide="candlestick-chart" class="w-5 h-5 text-blue-400"></i>
+                            </div>
+                            <h3 class="font-semibold mb-1">Live Charts</h3>
+                            <p class="text-sm text-gray-400">Interactive price charts with indicators</p>
+                        </div>
+                        
+                        <div class="feature-card rounded-xl p-4 hover-lift cursor-pointer" onclick="triggerImageUpload()">
+                            <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center mb-3">
+                                <i data-lucide="scan-eye" class="w-5 h-5 text-purple-400"></i>
+                            </div>
+                            <h3 class="font-semibold mb-1">Chart Vision</h3>
+                            <p class="text-sm text-gray-400">Upload charts for AI pattern analysis</p>
+                        </div>
+                        
+                        <div class="feature-card rounded-xl p-4 hover-lift cursor-pointer" onclick="sendQuickMessage('Analyze market trends today')">
+                            <div class="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center mb-3">
+                                <i data-lucide="brain" class="w-5 h-5 text-green-400"></i>
+                            </div>
+                            <h3 class="font-semibold mb-1">AI Analysis</h3>
+                            <p class="text-sm text-gray-400">Smart insights and predictions</p>
+                        </div>
+                        
+                        <div class="feature-card rounded-xl p-4 hover-lift cursor-pointer" onclick="sendQuickMessage('Explain RSI indicator')">
+                            <div class="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center mb-3">
+                                <i data-lucide="book-open" class="w-5 h-5 text-orange-400"></i>
+                            </div>
+                            <h3 class="font-semibold mb-1">Learn Trading</h3>
+                            <p class="text-sm text-gray-400">Educational explanations & guides</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Suggestions -->
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <button onclick="sendQuickMessage('What is the current price of Bitcoin?')" class="px-4 py-2 bg-[#1e1e2e] border border-[#2d2d3d] rounded-full text-sm hover:border-cyan-500/50 hover:bg-cyan-500/10 transition-all">
+                            💰 BTC price now?
+                        </button>
+                        <button onclick="sendQuickMessage('Explain support and resistance')" class="px-4 py-2 bg-[#1e1e2e] border border-[#2d2d3d] rounded-full text-sm hover:border-cyan-500/50 hover:bg-cyan-500/10 transition-all">
+                            📊 Support & Resistance
+                        </button>
+                        <button onclick="sendQuickMessage('Top gainers today')" class="px-4 py-2 bg-[#1e1e2e] border border-[#2d2d3d] rounded-full text-sm hover:border-cyan-500/50 hover:bg-cyan-500/10 transition-all">
+                            🚀 Top gainers
+                        </button>
+                        <button onclick="sendQuickMessage('Portfolio diversification tips')" class="px-4 py-2 bg-[#1e1e2e] border border-[#2d2d3d] rounded-full text-sm hover:border-cyan-500/50 hover:bg-cyan-500/10 transition-all">
+                            📈 Diversification tips
+                        </button>
+                        <button onclick="triggerImageUpload()" class="px-4 py-2 bg-[#1e1e2e] border border-[#2d2d3d] rounded-full text-sm hover:border-purple-500/50 hover:bg-purple-500/10 transition-all">
+                            👁️ Analyze my chart
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Messages Container -->
+                <div id="messagesContainer" class="max-w-4xl mx-auto space-y-6 hidden">
+                    <!-- Messages will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="border-t border-[#2d2d3d] bg-[#12121a] p-4">
+                <div class="max-w-4xl mx-auto">
+                    <!-- Attachment Preview -->
+                    <div id="attachmentPreview" class="hidden mb-3 p-3 bg-[#1e1e2e] rounded-lg border border-[#2d2d3d] flex items-center gap-3">
+                        <img id="previewImage" class="h-16 w-16 object-cover rounded-lg" alt="Preview">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium">Chart Image</p>
+                            <p class="text-xs text-gray-500">Ready for AI analysis</p>
+                        </div>
+                        <button onclick="clearAttachment()" class="p-1 hover:bg-red-500/20 rounded text-red-400">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Input Box -->
+                    <div class="input-focus-ring bg-[#1e1e2e] border border-[#2d2d3d] rounded-2xl p-2 flex items-end gap-2">
+                        <button onclick="triggerImageUpload()" class="p-3 text-gray-400 hover:text-purple-400 hover:bg-purple-500/10 rounded-xl transition-all" title="Upload chart image">
+                            <i data-lucide="image-plus" class="w-5 h-5"></i>
+                        </button>
+                        
+                        <textarea 
+                            id="userInput" 
+                            rows="1"
+                            placeholder="Ask about markets, upload a chart, or learn trading concepts..."
+                            class="flex-1 bg-transparent border-none outline-none resize-none py-3 px-2 text-sm max-h-32"
+                            onkeydown="handleKeyDown(event)"
+                            oninput="autoResize(this)"
+                        ></textarea>
+                        
+                        <button onclick="toggleVoiceInput()" id="voiceBtn" class="p-3 text-gray-400 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-xl transition-all" title="Voice input">
+                            <i data-lucide="mic" class="w-5 h-5"></i>
+                        </button>
+                        
+                        <button onclick="sendMessage()" id="sendBtn" class="p-3 bg-gradient-to-r from-cyan-500 to-cyan-600 text-white rounded-xl hover:shadow-lg hover:shadow-cyan-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Input Footer -->
+                    <div class="flex items-center justify-between mt-2 text-xs text-gray-500">
+                        <div class="flex items-center gap-4">
+                            <button onclick="showShortcuts()" class="hover:text-gray-300 flex items-center gap-1">
+                                <i data-lucide="keyboard" class="w-3 h-3"></i>
+                                Shortcuts
+                            </button>
+                            <span id="modelIndicator" class="flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 bg-yellow-500 rounded-full"></span>
+                                Demo Mode
+                            </span>
+                        </div>
+                        <p>TradeAI can make mistakes. Verify important information.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Panel (Charts/Market Data) -->
+        <aside id="rightPanel" class="w-80 bg-[#12121a] border-l border-[#2d2d3d] hidden lg:flex flex-col shrink-0">
+            <!-- Panel Tabs -->
+            <div class="flex border-b border-[#2d2d3d]">
+                <button onclick="switchRightPanel('watchlist')" class="flex-1 py-3 text-sm font-medium border-b-2 border-cyan-500 text-cyan-400">Watchlist</button>
+                <button onclick="switchRightPanel('active')" class="flex-1 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-white">Most Active</button>
+            </div>
+
+            <!-- Watchlist Content -->
+            <div id="watchlistPanel" class="flex-1 overflow-y-auto p-3 space-y-2">
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg hover:bg-[#252535] cursor-pointer transition-all">
+                    <div>
+                        <p class="font-semibold text-sm">AAPL</p>
+                        <p class="text-xs text-gray-500">Apple Inc.</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$195.89</p>
+                        <p class="text-xs price-up">+1.24%</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg hover:bg-[#252535] cursor-pointer transition-all">
+                    <div>
+                        <p class="font-semibold text-sm">TSLA</p>
+                        <p class="text-xs text-gray-500">Tesla, Inc.</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$248.50</p>
+                        <p class="text-xs price-down">-2.15%</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg hover:bg-[#252535] cursor-pointer transition-all">
+                    <div>
+                        <p class="font-semibold text-sm">NVDA</p>
+                        <p class="text-xs text-gray-500">NVIDIA Corp</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$495.22</p>
+                        <p class="text-xs price-up">+3.45%</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg hover:bg-[#252535] cursor-pointer transition-all">
+                    <div>
+                        <p class="font-semibold text-sm">MSFT</p>
+                        <p class="text-xs text-gray-500">Microsoft</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$378.91</p>
+                        <p class="text-xs price-up">+0.78%</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg hover:bg-[#252535] cursor-pointer transition-all">
+                    <div>
+                        <p class="font-semibold text-sm">BTC</p>
+                        <p class="text-xs text-gray-500">Bitcoin</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$67,234</p>
+                        <p class="text-xs price-up">+2.45%</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg hover:bg-[#252535] cursor-pointer transition-all">
+                    <div>
+                        <p class="font-semibold text-sm">ETH</p>
+                        <p class="text-xs text-gray-500">Ethereum</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$3,457</p>
+                        <p class="text-xs price-up">+1.89%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Most Active Panel (Hidden by default) -->
+            <div id="activePanel" class="flex-1 overflow-y-auto p-3 space-y-2 hidden">
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-cyan-400">1</span>
+                        <div>
+                            <p class="font-semibold text-sm">AMD</p>
+                            <p class="text-xs text-gray-500">Advanced Micro</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$138.45</p>
+                        <p class="text-xs text-gray-400">Vol: 85M</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-cyan-400">2</span>
+                        <div>
+                            <p class="font-semibold text-sm">INTC</p>
+                            <p class="text-xs text-gray-500">Intel Corp</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$43.21</p>
+                        <p class="text-xs text-gray-400">Vol: 62M</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-[#1e1e2e] rounded-lg">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-cyan-400">3</span>
+                        <div>
+                            <p class="font-semibold text-sm">PLTR</p>
+                            <p class="text-xs text-gray-500">Palantir</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-mono text-sm">$17.89</p>
+                        <p class="text-xs text-gray-400">Vol: 58M</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mini Chart Section -->
+            <div class="p-3 border-t border-[#2d2d3d]">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400">Quick Chart</span>
+                    <select id="quickChartSymbol" onchange="updateQuickChart()" class="bg-[#1e1e2e] border border-[#2d2d3d] rounded text-xs px-2 py-1 outline-none">
+                        <option value="AAPL">AAPL</option>
+                        <option value="BTC">BTC</option>
+                        <option value="ETH">ETH</option>
+                    </select>
+                </div>
+                <div id="quickChart" class="h-32 bg-[#0d0d12] rounded-lg"></div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Hidden File Input -->
+    <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center">
+        <div class="bg-[#1e1e2e] border border-[#2d2d3d] rounded-2xl w-full max-w-md p-6 m-4">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold">Settings</h2>
+                <button onclick="toggleSettings()" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">OpenRouter API Key</label>
+                    <input type="password" id="apiKeyInput" placeholder="sk-or-..." class="w-full bg-[#12121a] border border-[#2d2d3d] rounded-lg px-4 py-2 text-sm focus:border-cyan-500 outline-none">
+                    <p class="text-xs text-gray-500 mt-1">Get your key at openrouter.ai</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-2">AI Model</label>
+                    <select id="modelSelect" class="w-full bg-[#12121a] border border-[#2d2d3d] rounded-lg px-4 py-2 text-sm focus:border-cyan-500 outline-none">
+                        <option value="">Demo Mode (No API)</option>
+                        <option value="meta-llama/llama-3.2-11b-vision-instruct:free">Llama 3.2 Vision (Free)</option>
+                        <option value="google/gemma-3-4b-it:free">Gemma 3 4B (Free)</option>
+                        <option value="qwen/qwen2.5-vl-32b-instruct:free">Qwen 2.5 VL 32B (Free)</option>
+                        <option value="nvidia/llama-3.1-nemotron-nano-8b-v1:free">Nemotron Nano (Free)</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-between p-3 bg-[#12121a] rounded-lg">
+                    <div>
+                        <p class="text-sm font-medium">Sound Effects</p>
+                        <p class="text-xs text-gray-500">Play sounds for notifications</p>
+                    </div>
+                    <button id="soundToggle" onclick="toggleSound()" class="w-12 h-6 bg-cyan-500 rounded-full relative transition-colors">
+                        <span class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full transition-transform"></span>
+                    </button>
+                </div>
+            </div>
+            
+            <button onclick="saveSettings()" class="w-full mt-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-lg font-medium hover:shadow-lg hover:shadow-cyan-500/25 transition-all">
+                Save Settings
+            </button>
+        </div>
+    </div>
+
+    <!-- Feature Panels (Overlays) -->
+    <div id="chartPanel" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-[#1e1e2e] border border-[#2d2d3d] rounded-2xl w-full max-w-5xl h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between p-4 border-b border-[#2d2d3d]">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5 text-cyan-400"></i>
+                    Advanced Chart
+                </h2>
+                <button onclick="closeFeaturePanel('chartPanel')" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="flex-1 p-4">
+                <div id="advancedChart" class="w-full h-full rounded-lg"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // State
+        let currentAttachment = null;
+        let chatHistory = [];
+        let messageCount = 0;
+        let apiKey = localStorage.getItem('openrouter_api_key') || '';
+        let selectedModel = localStorage.getItem('selected_model') || '';
+        let soundEnabled = localStorage.getItem('sound_enabled') !== 'false';
+
+        // Demo mode responses
+        const demoResponses = {
+            price: (symbol) => `\`\`\`\n${symbol} - Current Market Data
+━━━━━━━━━━━━━━━━━━━━━
+Price:        $${(Math.random() * 500 + 50).toFixed(2)}
+Change:       ${(Math.random() * 10 - 5).toFixed(2)}%
+Volume:       ${(Math.random() * 100).toFixed(1)}M
+Market Cap:   $${(Math.random() * 2000 + 100).toFixed(0)}B
+52W High:     $${(Math.random() * 100 + 400).toFixed(2)}
+52W Low:      $${(Math.random() * 50 + 50).toFixed(2)}
+P/E Ratio:    ${(Math.random() * 40 + 10).toFixed(2)}
+\`\`\`\n\n**Analysis:** Trading near ${Math.random() > 0.5 ? 'resistance' : 'support'} levels. Volume is ${Math.random() > 0.5 ? 'above' : 'below'} average suggesting ${Math.random() > 0.5 ? 'strong' : 'weak'} momentum.`,
+            
+            chart: (symbol) => `I've loaded the chart for **${symbol}** in the visualization area.\n\n**Key Technical Levels:**\n- Support: $${(Math.random() * 50 + 100).toFixed(2)}\n- Resistance: $${(Math.random() * 50 + 200).toFixed(2)}\n- 50-day MA: $${(Math.random() * 50 + 150).toFixed(2)}\n- 200-day MA: $${(Math.random() * 50 + 140).toFixed(2)}\n\n**Trend Analysis:** The price is currently ${Math.random() > 0.5 ? 'above' : 'below'} both moving averages, indicating a ${Math.random() > 0.5 ? 'bullish' : 'bearish'} trend.`,
+            
+            topGainers: () => `\`\`\`\nTop Gainers Today
+━━━━━━━━━━━━━━━━━━━━━
+NVDA  +5.42%  $485.23  Tech
+AMD   +4.18%  $142.56  Semiconductors
+TSLA  +3.89%  $251.34  Automotive
+META  +3.12%  $378.45  Social Media
+NFLX  +2.87%  $445.67  Streaming
+\`\`\`\n\n**Sector Leaders:** Technology and Communication Services are outperforming today, driven by AI optimism and strong earnings reports.`,
+            
+            rsi: () => `## Relative Strength Index (RSI)\n\nThe **RSI** is a momentum oscillator that measures the speed and magnitude of recent price changes. It oscillates between 0 and 100.\n\n### Key Levels:\n- **Above 70**: Overbought - potential sell signal\n- **Below 30**: Oversold - potential buy signal\n- **50**: Neutral - market equilibrium\n\n### How to Use:\n\`\`\`\n1. Identify Divergences\n   - Price makes higher high, RSI makes lower high = Bearish\n   - Price makes lower low, RSI makes higher low = Bullish\n\n2. Look for Reversals\n   - RSI crosses above 30 = Buy signal\n   - RSI crosses below 70 = Sell signal\n\n3. Confirm Trends\n   - RSI > 50 in uptrend = Strong momentum\n   - RSI < 50 in downtrend = Weak momentum\n\`\`\`\n\n**Pro Tip:** Always use RSI with other indicators like MACD or moving averages for confirmation.`,
+            
+            dca: () => `## Dollar Cost Averaging (DCA)\n\nDCA is an investment strategy where you invest a fixed amount at regular intervals, regardless of price.\n\n### Benefits:\n- **Reduces timing risk** - No need to time the market\n- **Emotion-free investing** - Automatic discipline\n- **Smooths volatility** - Buys more when low, less when high\n\n### Example:\n\`\`\`\nMonthly Investment: $1,000\n\nMonth 1: Price $100 → Buy 10 shares\nMonth 2: Price $80  → Buy 12.5 shares  
+Month 3: Price $125 → Buy 8 shares\n\nTotal: $3,000 invested → 30.5 shares\nAverage cost: $98.36 per share\nCurrent value: $3,812.50 (+27%)\n\`\`\`\n\n**Best For:** Long-term investors who want to minimize risk and avoid emotional decisions.`,
+            
+            support: () => `## Support & Resistance\n\nThese are price levels where buying (support) or selling (resistance) pressure is strong enough to reverse the trend.\n\n### Support (Floor)\n- Price level where demand is strong enough to prevent further decline\n- Think of it as a "safety net"\n- **Buy signal** when price bounces off support\n\n### Resistance (Ceiling)\n- Price level where selling pressure overcomes buying pressure\n- Acts as a "cap" on price movement\n- **Sell signal** when price rejects at resistance\n\n### Trading Strategies:\n\`\`\`\n1. Bounce Play\n   → Buy at support, sell at resistance\n\n2. Breakout Trading\n   → Buy when price breaks above resistance\n   → Sell when price breaks below support\n\n3. Retest Entry\n   → Wait for broken support to become resistance (or vice versa)\n\`\`\`\n\n**Pro Tip:** The more times a level is tested, the stronger it becomes.`,
+            
+            default: () => `I'm here to help with your trading questions! I can:\n\n• **Analyze markets** - Real-time prices, trends, and news\n• **Explain concepts** - Technical indicators, strategies, terminology\n• **Chart patterns** - Upload an image for AI pattern recognition\n• **Portfolio advice** - Diversification and risk management\n\nWhat would you like to know about trading today?`
+        };
+
+        // Auto-resize textarea
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 128) + 'px';
+        }
+
+        // Handle Enter key
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Send message
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            
+            if (!message && !currentAttachment) return;
+            
+            // Hide welcome screen
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('messagesContainer').classList.remove('hidden');
+            
+            // Add user message
+            addMessage(message, 'user', currentAttachment);
+            
+            // Clear input
+            input.value = '';
+            input.style.height = 'auto';
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Process message
+            setTimeout(async () => {
+                removeTypingIndicator();
+                const response = await generateResponse(message, currentAttachment);
+                addMessage(response, 'bot');
+                
+                // Clear attachment
+                if (currentAttachment) {
+                    clearAttachment();
+                }
+            }, 1000 + Math.random() * 1000);
+        }
+
+        // Add message to chat
+        function addMessage(content, type, attachment = null) {
+            const container = document.getElementById('messagesContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message-bubble flex ${type === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            if (type === 'user') {
+                messageDiv.innerHTML = `
+                    <div class="max-w-[80%] bg-gradient-to-r from-cyan-600 to-cyan-500 text-white rounded-2xl rounded-tr-sm px-4 py-3">
+                        ${attachment ? `<img src="${attachment}" class="max-w-xs rounded-lg mb-2" alt="Uploaded chart">` : ''}
+                        ${content ? `<p class="text-sm">${escapeHtml(content)}</p>` : ''}
+                        <span class="text-xs text-cyan-200 mt-1 block text-right">${timestamp}</span>
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="flex gap-3 max-w-[85%]">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <div class="bg-[#1e1e2e] border border-[#2d2d3d] rounded-2xl rounded-tl-sm px-4 py-3">
+                            <div class="prose prose-invert prose-sm max-w-none">${formatMessage(content)}</div>
+                            <div class="flex items-center gap-3 mt-2">
+                                <span class="text-xs text-gray-500">${timestamp}</span>
+                                <button onclick="copyMessage(this)" class="text-xs text-gray-500 hover:text-cyan-400 flex items-center gap-1">
+                                    <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            container.appendChild(messageDiv);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+
+        // Generate response
+        async function generateResponse(message, attachment) {
+            const lowerMsg = message.toLowerCase();
+            
+            // Check for image analysis
+            if (attachment) {
+                return generateImageAnalysis();
+            }
+            
+            // Price queries
+            if (lowerMsg.includes('price') || lowerMsg.includes('cost') || lowerMsg.includes('worth')) {
+                const symbol = extractSymbol(message) || 'AAPL';
+                return demoResponses.price(symbol);
+            }
+            
+            // Chart requests
+            if (lowerMsg.includes('chart') || lowerMsg.includes('graph') || lowerMsg.includes('show')) {
+                const symbol = extractSymbol(message) || 'AAPL';
+                setTimeout(() => showChartPopup(symbol), 500);
+                return demoResponses.chart(symbol);
+            }
+            
+            // Top gainers/losers
+            if (lowerMsg.includes('top') || lowerMsg.includes('gainer') || lowerMsg.includes('loser')) {
+                return demoResponses.topGainers();
+            }
+            
+            // Educational queries
+            if (lowerMsg.includes('rsi') || lowerMsg.includes('relative strength')) {
+                return demoResponses.rsi();
+            }
+            
+            if (lowerMsg.includes('dca') || lowerMsg.includes('dollar cost')) {
+                return demoResponses.dca();
+            }
+            
+            if (lowerMsg.includes('support') || lowerMsg.includes('resistance')) {
+                return demoResponses.support();
+            }
+            
+            // Default response
+            return demoResponses.default();
+        }
+
+        // Extract stock symbol from message
+        function extractSymbol(message) {
+            const symbols = ['AAPL', 'GOOGL', 'MSFT', 'TSLA', 'AMZN', 'NVDA', 'META', 'NFLX', 'AMD', 'INTC', 'BTC', 'ETH'];
+            const upperMsg = message.toUpperCase();
+            for (const symbol of symbols) {
+                if (upperMsg.includes(symbol)) return symbol;
+            }
+            return null;
+        }
+
+        // Generate image analysis
+        function generateImageAnalysis() {
+            const patterns = [
+                {
+                    name: "Ascending Triangle",
+                    description: "Bullish continuation pattern with flat top and rising bottom",
+                    signal: "Bullish - expect breakout above resistance"
+                },
+                {
+                    name: "Head and Shoulders",
+                    description: "Reversal pattern with three peaks, middle being highest",
+                    signal: "Bearish - potential trend reversal"
+                },
+                {
+                    name: "Double Bottom",
+                    description: "Bullish reversal pattern with two similar lows",
+                    signal: "Bullish - W-shaped pattern suggests upward move"
+                },
+                {
+                    name: "Bull Flag",
+                    description: "Continuation pattern after strong upward move",
+                    signal: "Bullish - consolidation before next leg up"
+                }
+            ];
+            
+            const pattern = patterns[Math.floor(Math.random() * patterns.length)];
+            
+            return `## Chart Analysis Results\n\n**Pattern Detected:** ${pattern.name}\n\n**Description:** ${pattern.description}\n\n**Signal:** ${pattern.signal}\n\n### Key Levels Identified:\n\`\`\`\nSupport:     $${(Math.random() * 50 + 50).toFixed(2)}
+Resistance:  $${(Math.random() * 50 + 100).toFixed(2)}
+Target 1:    $${(Math.random() * 30 + 120).toFixed(2)} (+${(Math.random() * 20 + 10).toFixed(1)}%)
+Target 2:    $${(Math.random() * 30 + 140).toFixed(2)} (+${(Math.random() * 30 + 20).toFixed(1)}%)
+Stop Loss:   $${(Math.random() * 20 + 40).toFixed(2)} (-${(Math.random() * 10 + 5).toFixed(1)}%)
+\`\`\`\n\n### Recommendation:\n${Math.random() > 0.5 ? '🟢 Consider entering long position on breakout confirmation' : '🟡 Wait for clearer confirmation before entering'}\n\n**Risk/Reward Ratio:** 1:${(Math.random() * 2 + 2).toFixed(1)}\n\n*Note: Always use proper risk management and position sizing.*`;
+        }
+
+        // Format message with markdown-like syntax
+        function formatMessage(content) {
+            // Code blocks
+            content = content.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre class="code-block p-3 overflow-x-auto text-xs my-2"><code>$2</code></pre>');
+            
+            // Inline code
+            content = content.replace(/`([^`]+)`/g, '<code class="bg-[#0d0d12] px-1.5 py-0.5 rounded text-xs font-mono">$1</code>');
+            
+            // Bold
+            content = content.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white">$1</strong>');
+            
+            // Headers
+            content = content.replace(/^### (.+)$/gm, '<h3 class="text-lg font-bold mt-4 mb-2 text-cyan-400">$1</h3>');
+            content = content.replace(/^## (.+)$/gm, '<h2 class="text-xl font-bold mt-4 mb-2 gradient-text">$1</h2>');
+            
+            // Lists
+            content = content.replace(/^- (.+)$/gm, '<li class="ml-4 flex items-start gap-2"><span class="text-cyan-400 mt-1">•</span><span>$1</span></li>');
+            
+            // Paragraphs
+            content = content.split('\n\n').map(p => p.trim() ? `<p class="mb-2 leading-relaxed">${p}</p>` : '').join('');
+            
+            return content;
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Show typing indicator
+        function showTypingIndicator() {
+            const container = document.getElementById('messagesContainer');
+            const indicator = document.createElement('div');
+            indicator.id = 'typingIndicator';
+            indicator.className = 'message-bubble flex justify-start';
+            indicator.innerHTML = `
+                <div class="flex gap-3">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center">
+                        <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="bg-[#1e1e2e] border border-[#2d2d3d] rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(indicator);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+
+        // Remove typing indicator
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        // Scroll to bottom
+        function scrollToBottom() {
+            const container = document.getElementById('chatContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Send quick message
+        function sendQuickMessage(message) {
+            document.getElementById('userInput').value = message;
+            sendMessage();
+        }
+
+        // Image upload
+        function triggerImageUpload() {
+            document.getElementById('imageInput').click();
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                currentAttachment = e.target.result;
+                showAttachmentPreview(e.target.result);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function showAttachmentPreview(src) {
+            document.getElementById('previewImage').src = src;
+            document.getElementById('attachmentPreview').classList.remove('hidden');
+        }
+
+        function clearAttachment() {
+            currentAttachment = null;
+            document.getElementById('attachmentPreview').classList.add('hidden');
+            document.getElementById('imageInput').value = '';
+        }
+
+        // Feature panels
+        function toggleFeature(feature) {
+            if (feature === 'chart') {
+                document.getElementById('chartPanel').classList.remove('hidden');
+                document.getElementById('chartPanel').classList.add('flex');
+                setTimeout(() => initAdvancedChart(), 100);
+            } else if (feature === 'vision') {
+                triggerImageUpload();
+                showToast('Upload a chart image to analyze', 'info');
+            } else {
+                showToast(`${feature} feature coming soon!`, 'info');
+            }
+        }
+
+        function closeFeaturePanel(panelId) {
+            document.getElementById(panelId).classList.add('hidden');
+            document.getElementById(panelId).classList.remove('flex');
+        }
+
+        // Settings
+        function toggleSettings() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+            
+            if (!modal.classList.contains('hidden')) {
+                document.getElementById('apiKeyInput').value = apiKey;
+                document.getElementById('modelSelect').value = selectedModel;
+            }
+        }
+
+        function saveSettings() {
+            apiKey = document.getElementById('apiKeyInput').value;
+            selectedModel = document.getElementById('modelSelect').value;
+            
+            localStorage.setItem('openrouter_api_key', apiKey);
+            localStorage.setItem('selected_model', selectedModel);
+            
+            updateModelIndicator();
+            toggleSettings();
+            showToast('Settings saved successfully!', 'success');
+        }
+
+        function updateModelIndicator() {
+            const indicator = document.getElementById('modelIndicator');
+            if (apiKey && selectedModel) {
+                indicator.innerHTML = '<span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span> AI Connected';
+                indicator.classList.add('text-green-400');
+            } else {
+                indicator.innerHTML = '<span class="w-1.5 h-1.5 bg-yellow-500 rounded-full"></span> Demo Mode';
+                indicator.classList.remove('text-green-400');
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            localStorage.setItem('sound_enabled', soundEnabled);
+            const btn = document.getElementById('soundToggle');
+            const dot = btn.querySelector('span');
+            
+            if (soundEnabled) {
+                btn.classList.add('bg-cyan-500');
+                btn.classList.remove('bg-gray-600');
+                dot.style.transform = 'translateX(0)';
+            } else {
+                btn.classList.remove('bg-cyan-500');
+                btn.classList.add('bg-gray-600');
+                dot.style.transform = 'translateX(-24px)';
+            }
+        }
+
+        // Right panel tabs
+        function switchRightPanel(tab) {
+            document.getElementById('watchlistPanel').classList.add('hidden');
+            document.getElementById('activePanel').classList.add('hidden');
+            
+            if (tab === 'watchlist') {
+                document.getElementById('watchlistPanel').classList.remove('hidden');
+            } else {
+                document.getElementById('activePanel').classList.remove('hidden');
+            }
+        }
+
+        // Charts
+        function initAdvancedChart() {
+            const chartContainer = document.getElementById('advancedChart');
+            if (!chartContainer) return;
+            
+            chartContainer.innerHTML = '';
+            
+            const chart = LightweightCharts.createChart(chartContainer, {
+                layout: { background: { color: '#0d0d12' }, textColor: '#d1d4dc' },
+                grid: { vertLines: { color: '#2d2d3d' }, horzLines: { color: '#2d2d3d' } },
+                rightPriceScale: { borderColor: '#2d2d3d' },
+                timeScale: { borderColor: '#2d2d3d' },
+                crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+            });
+            
+            const candleSeries = chart.addCandlestickSeries({
+                upColor: '#10b981', downColor: '#ef4444', borderUpColor: '#10b981', borderDownColor: '#ef4444',
+                wickUpColor: '#10b981', wickDownColor: '#ef4444'
+            });
+            
+            const data = generateCandleData(100);
+            candleSeries.setData(data);
+            
+            // Add SMA
+            const smaData = calculateSMA(data, 20);
+            const smaLine = chart.addLineSeries({ color: '#00d4ff', lineWidth: 2, title: 'SMA 20' });
+            smaLine.setData(smaData);
+            
+            // Add EMA
+            const emaData = calculateEMA(data, 50);
+            const emaLine = chart.addLineSeries({ color: '#7c3aed', lineWidth: 2, title: 'EMA 50' });
+            emaLine.setData(emaData);
+            
+            chart.timeScale().fitContent();
+        }
+
+        function generateCandleData(count) {
+            const data = [];
+            let price = 100;
+            const now = new Date();
+            
+            for (let i = count; i >= 0; i--) {
+                const time = new Date(now.getTime() - i * 86400000);
+                const open = price + (Math.random() - 0.5) * 5;
+                const close = open + (Math.random() - 0.5) * 5;
+                const high = Math.max(open, close) + Math.random() * 3;
+                const low = Math.min(open, close) - Math.random() * 3;
+                
+                data.push({
+                    time: time.toISOString().split('T')[0],
+                    open: parseFloat(open.toFixed(2)),
+                    high: parseFloat(high.toFixed(2)),
+                    low: parseFloat(low.toFixed(2)),
+                    close: parseFloat(close.toFixed(2))
+                });
+                
+                price = close;
+            }
+            return data;
+        }
+
+        function calculateSMA(data, period) {
+            const sma = [];
+            for (let i = period - 1; i < data.length; i++) {
+                let sum = 0;
+                for (let j = 0; j < period; j++) {
+                    sum += data[i - j].close;
+                }
+                sma.push({ time: data[i].time, value: parseFloat((sum / period).toFixed(2)) });
+            }
+            return sma;
+        }
+
+        function calculateEMA(data, period) {
+            const ema = [];
+            const multiplier = 2 / (period + 1);
+            
+            let prevEma = data.slice(0, period).reduce((a, b) => a + b.close, 0) / period;
+            
+            for (let i = period - 1; i < data.length; i++) {
+                if (i === period - 1) {
+                    ema.push({ time: data[i].time, value: parseFloat(prevEma.toFixed(2)) });
+                } else {
+                    const currentEma = (data[i].close - prevEma) * multiplier + prevEma;
+                    ema.push({ time: data[i].time, value: parseFloat(currentEma.toFixed(2)) });
+                    prevEma = currentEma;
+                }
+            }
+            return ema;
+        }
+
+        // Toast notifications
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast fixed top-4 right-4 px-4 py-3 rounded-lg text-sm font-medium z-50 ${
+                type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-cyan-500'
+            } text-white`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Copy message
+        function copyMessage(btn) {
+            const messageDiv = btn.closest('.message-bubble').querySelector('.prose');
+            const text = messageDiv.innerText;
+            navigator.clipboard.writeText(text);
+            
+            const original = btn.innerHTML;
+            btn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> Copied!';
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                btn.innerHTML = original;
+                lucide.createIcons();
+            }, 2000);
+        }
+
+        // New chat
+        function startNewChat() {
+            document.getElementById('messagesContainer').innerHTML = '';
+            document.getElementById('messagesContainer').classList.add('hidden');
+            document.getElementById('welcomeScreen').classList.remove('hidden');
+            document.getElementById('userInput').value = '';
+            clearAttachment();
+        }
+
+        // Voice input (placeholder)
+        function toggleVoiceInput() {
+            showToast('Voice input coming soon!', 'info');
+        }
+
+        // Shortcuts modal
+        function showShortcuts() {
+            showToast('Keyboard shortcuts: Enter to send, Shift+Enter for new line', 'info');
+        }
+
+        // Help
+        function showHelp() {
+            showToast('Visit our documentation for detailed guides', 'info');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateModelIndicator();
+            
+            // Load sound setting
+            if (!soundEnabled) {
+                document.getElementById('soundToggle').classList.remove('bg-cyan-500');
+                document.getElementById('soundToggle').classList.add('bg-gray-600');
+                document.querySelector('#soundToggle span').style.transform = 'translateX(-24px)';
+            }
+        });
+    </script>
+</body>
+</html>
